@@ -1,0 +1,38 @@
+{
+  "name": "ombra-prime-assets-v2",
+  "version": "2.0.0",
+  "description": "Ombra Prime Asset Generator v2 - allt samlat i en projekt-mapp",
+  "type": "module",
+  "main": "src/pipeline.js",
+  "scripts": {
+    "start": "node src/pipeline.js",
+    "test": "node tests/run.js",
+    "backstory": "node src/steps/01-backstory.js",
+    "spec": "node src/steps/02-spec.js",
+    "image-prompt": "node src/steps/03-image-prompt.js",
+    "wireframe": "node src/steps/04-wireframe.js",
+    "photorealistic": "node src/steps/05-photorealistic.js",
+    "tts": "node src/steps/06-tts.js",
+    "html": "node src/steps/07-html.js",
+    "deploy": "node src/steps/08-deploy.js",
+    "extract-all": "node src/extract/extract-all.js"
+  },
+  "keywords": [
+    "ombra-prime",
+    "asset-generation",
+    "world-building",
+    "ai-pipeline",
+    "minimax",
+    "fal-ai",
+    "elevenlabs",
+    "github-pages"
+  ],
+  "author": "Mr. Splendid & Oris Grimace",
+  "license": "MIT",
+  "dependencies": {
+    "@fal-ai/serverless-client": "^0.15.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,46 @@
+# Secrets - ALDRIG committa API-nycklar!
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Genererade assets - committas inte (kan deployas separat)
+output/
+staging/
+
+# Dependencies
+node_modules/
+
+# World Bible symlink - pekar till annat repo
+world_bible
+
+# OS-filer
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Editor-filer
+.vscode/
+.idea/
+*.iml
+
+# Test-coverage
+coverage/
+.nyc_output/
+
+# Loggfiler
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Backup-filer
+*.bak
+*.backup
+*~
+
+# Backup-filer
+.env.bak*
+*.bak
