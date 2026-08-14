@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * pipeline.js - Ombra Prime Asset Pipeline v2 - ORCHESTRATOR
+ * pipeline.js - Ombra Prime Asset Pipeline v3 - ORCHESTRATOR
  *
  * Kör hela kedjan: hint → färdig asset på GitHub Pages
  *
@@ -47,7 +47,7 @@ const c = {
 
 function printBanner() {
     console.log(`${c.cyan}═══════════════════════════════════════════════════════════════${c.reset}`);
-    console.log(`${c.gold}  OMBRA PRIME ASSET GENERATOR v2 - FULL PIPELINE${c.reset}`);
+    console.log(`${c.gold}  OMBRA PRIME ASSET GENERATOR v3 - FULL PIPELINE${c.reset}`);
     console.log(`${c.cyan}═══════════════════════════════════════════════════════════════${c.reset}\n`);
 }
 

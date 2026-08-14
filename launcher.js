@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * launcher.js - Enkel launcher för Ombra Prime Asset Pipeline v2
+ * launcher.js - Enkel launcher för Ombra Prime Asset Pipeline v3
  *
  * Usage:
  *   node launcher.js
@@ -55,7 +55,7 @@ const STEPS = [
 function printBanner() {
     console.log('');
     console.log(`${c.cyan}╔════════════════════════════════════════════════════════════════╗${c.reset}`);
-    console.log(`${c.cyan}║${c.reset}      ${c.gold}${c.bold}🚀  OMBRA PRIME ASSET GENERATOR v2${c.reset}                       ${c.cyan}║${c.reset}`);
+    console.log(`${c.cyan}║${c.reset}      ${c.gold}${c.bold}🚀  OMBRA PRIME ASSET GENERATOR v3${c.reset}                       ${c.cyan}║${c.reset}`);
     console.log(`${c.cyan}╚════════════════════════════════════════════════════════════════╝${c.reset}`);
     console.log('');
 }

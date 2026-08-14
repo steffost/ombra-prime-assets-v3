@@ -1,5 +1,5 @@
 #!/bin/bash
-# run.sh - Starta Ombra Prime Asset Generator v2
+# run.sh - Starta Ombra Prime Asset Generator v3
 # Usage:
 #   ./run.sh           # Interaktiv meny: terminal eller webb-UI
 #   ./run.sh cli       # Direkt: terminal-launcher
@@ -12,7 +12,7 @@ case "${1:-menu}" in
     menu)
         echo ""
         echo "╔═══════════════════════════════════════════════════════╗"
-        echo "║   OMBRA PRIME ASSET GENERATOR v2                      ║"
+        echo "║   OMBRA PRIME ASSET GENERATOR v3                      ║"
         echo "╠═══════════════════════════════════════════════════════╣"
         echo "║                                                       ║"
         echo "║   1) 🌐 Webb-UI  (http://localhost:3456)               ║"
