@@ -18,7 +18,9 @@ import path from 'path';
 const API_HOST = 'api.minimax.io';
 const API_PATH = '/v1/t2a_v2';
 const DEFAULT_MODEL = 'speech-2.8-hd';
-const DEFAULT_VOICE = 'English_expressive_narrator';
+// Default-röst (lugna, värdiga berättarröster funkar bäst för Ombra Prime).
+// Kan overridas via opts.voice eller MINIMAX_TTS_VOICE i .env.
+const DEFAULT_VOICE = 'English_Graceful_Lady';
 const DEFAULT_SPEED = 0.9;
 const DEFAULT_FORMAT = 'mp3';
 
@@ -50,7 +52,7 @@ function hexToBuffer(hex) {
 export async function synthesize(text, outputPath, opts = {}) {
     const apiKey = secrets.require('MINIMAX_API_KEY');
 
-    const voice = opts.voice || DEFAULT_VOICE;
+    const voice = opts.voice || secrets.get('MINIMAX_TTS_VOICE') || DEFAULT_VOICE;
     const speed = opts.speed ?? DEFAULT_SPEED;
     const model = opts.model || DEFAULT_MODEL;
     const format = opts.format || DEFAULT_FORMAT;
