@@ -384,3 +384,38 @@ Se `plan.md` för detaljerad plan. Sammanfattning:
 3. Test med Mira Solheim som första push
 4. Verifiera library-bild funkar
 
+
+---
+
+## 2026-08-14 — V3 Alt C implementerat i step 10 (deploy-kedjan)
+
+### Vad Mr. S ville
+- Hela kedjan (hint → asset på web) ska funka automatiskt via pipeline
+- Library = meny där man väljer asset
+- Bara HTML-filer i repot (inga binärer)
+- Re-deploy av befintlig asset via pipeline (inte manuellt)
+
+### Vad jag gjorde
+- `src/steps/10-update-index.js` omskrivet för v3 Alt C:
+  - Bygger fresh `index.html` från lokala assets i `output/`
+  - Photorealistic-bilder bäddas in som base64 data-URI (inga bildfiler pushas)
+  - Behåller merge-stöd för ev. migration från v1/v2 (om `index.html` redan finns)
+- Steg 08 var redan HTML-only ✅ (minimal deploy default)
+- `.env` pekades om: `GITHUB_REPO=ombra-prime-assets-v3`, ny Pages URL
+- Manuella deploy-scripts raderade (`scripts/deploy-mira.js`, `scripts/deploy-v3.js`)
+
+### Verifierat end-to-end
+```
+$ node src/pipeline.js "hint" --name=Mira_Solheim --only=08,12
+[STEP 08] 📤 Deploy → assets/Mira_Solheim.html (8.6 MB) ✅
+[STEP 12] 📚 Library → index.html (1.9 MB, base64 thumbnail) ✅
+```
+
+### Live URLs (fungerar just nu)
+- https://steffost.github.io/ombra-prime-assets-v3/ (meny med Mira Solheim)
+- https://steffost.github.io/ombra-prime-assets-v3/assets/Mira_Solheim.html (asset)
+
+### Lärdom
+- Tidigare gjorde jag manuell deploy via ad-hoc-script
+- Nu: `pipeline.js --only=08,12` gör samma sak via de riktiga pipeline-stegen
+- Mr. S betonade: "du ska inte göra detta manuellt, kedjan ska göra det"

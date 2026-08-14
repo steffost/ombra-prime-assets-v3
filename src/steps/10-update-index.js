@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * 09-update-index.js - Uppdatera index.html asset library
+ * 10-update-index.js — V3: Bygger fresh index.html (Alt C: base64 thumbnails)
  *
- * Laddar ner aktuell index.html från GitHub, lägger till assets från
- * output/ som inte redan finns, och pushar uppdaterad version.
+ * V3-arkitektur (HTML-only deploy):
+ * - Library byggs FRÅN LOCOUTPUT (inte från befintlig GitHub index.html)
+ * - Photorealistic-bakgrunder bäddas in som base64 inline
+ * - Inga separata bildfiler pushas till repot
  *
- * Input:  output/<asset>/  (genererade assets)
- *         index.html i GitHub-repot
- * Output: Uppdaterad index.html på GitHub
+ * Bakåtkompatibilitet:
+ * - Om repot redan har en index.html (t.ex. från v1/v2-migration) laddas
+ *   ASSETS-array ner och bevaras, sedan byggs HTML:en om med base64
+ *   thumbnails för både gamla och nya assets.
  */
 
 import * as secrets from '../lib/secrets.js';
@@ -21,11 +24,12 @@ const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const OUTPUT_DIR = path.join(PROJECT_ROOT, 'output');
 
-/**
- * Parsar metadata för en asset från output/<name>/
- */
-function readAssetMetadata(assetName) {
-    const dir = path.join(OUTPUT_DIR, assetName);
+function safeFsName(name) {
+    return name.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function readAssetMetadata(assetDirName) {
+    const dir = path.join(OUTPUT_DIR, assetDirName);
     const specPath = path.join(dir, 'SPEC.txt');
     if (!fs.existsSync(specPath)) return null;
 
@@ -33,10 +37,11 @@ function readAssetMetadata(assetName) {
     const nameMatch = spec.match(/^NAME:\s*(.+?)$/m);
     const nickMatch = spec.match(/^NICKNAME:\s*"?([^"\n]+?)"?$/m);
 
-    const name = nameMatch ? nameMatch[1].trim() : assetName.replace(/_/g, ' ');
+    // Fallback: använd directory-namnet om SPEC är trasig
+    const fallbackName = assetDirName.replace(/_/g, ' ');
+    const name = nameMatch ? nameMatch[1].trim() : fallbackName;
     let nickname = nickMatch ? nickMatch[1].trim() : '';
 
-    // Rensa nickname (om det är en hel mening pga parsing-fel)
     if (nickname.length > 60) {
         nickname = nickname.split('.')[0].split('"')[0].trim();
     }
@@ -44,28 +49,28 @@ function readAssetMetadata(assetName) {
 
     const hasAudio = fs.existsSync(path.join(dir, 'backstory.mp3'));
     const hasPhoto = fs.existsSync(path.join(dir, 'photorealistic.png'));
-    const wireframe = fs.existsSync(path.join(dir, 'asset_image.png'));
-    const photo = hasPhoto;
-
-    // Hämta datum från SPEC.txt (mtime)
     const date = fs.statSync(specPath).mtime.toISOString().split('T')[0];
+
+    // V3 Alt C: läs photorealistic.png och bädda in som base64 data URI
+    let photoDataUri = null;
+    if (hasPhoto) {
+        const photoPath = path.join(dir, 'photorealistic.png');
+        const photoBuf = fs.readFileSync(photoPath);
+        photoDataUri = `data:image/png;base64,${photoBuf.toString('base64')}`;
+    }
 
     return {
         id: name.substring(0, 30),
         name,
-        nickname: nickname || name,
-        url: `assets/${assetName}.html`,
-        wireframe: wireframe ? `assets/${assetName}_wireframe.png` : null,
-        photo: photo ? `assets/${assetName}_photo.png` : null,
+        nickname: nickname || '',
+        url: `assets/${safeFsName(assetDirName)}.html`,
+        photo: photoDataUri,
         hasPhoto,
         hasAudio,
         date
     };
 }
 
-/**
- * Hittar alla assets i output/ och returnerar deras metadata
- */
 function listLocalAssets() {
     if (!fs.existsSync(OUTPUT_DIR)) return [];
     return fs.readdirSync(OUTPUT_DIR)
@@ -77,107 +82,210 @@ function listLocalAssets() {
         .filter(Boolean);
 }
 
-/**
- * Hittar ASSETS-array i index.html och parsar den
- */
-function parseAssetsArray(html) {
-    // Hitta const ASSETS = [ ... ]; (greedy för att fånga hela arrayen)
-    const m = html.match(/const\s+ASSETS\s*=\s*(\[[\s\S]*?\]);/);
-    if (!m) {
-        throw new Error('Kunde inte hitta const ASSETS i index.html');
-    }
-    let arrayStr = m[1];
-    // Reparera vanliga JSON-fel (trailing comma, nya rader)
-    arrayStr = arrayStr.replace(/,(\s*[\]}])/g, '$1');
-    try {
-        return JSON.parse(arrayStr);
-    } catch (e) {
-        console.warn('⚠️  JSON.parse misslyckades:', e.message);
-        return [];
-    }
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 /**
- * Bygger nytt ASSETS-array (befintliga + nya från output/)
+ * Bygger fresh index.html med base64-inline thumbnails.
+ * Design: enkel meny — en "knapp" per asset.
  */
-function buildAssetsArray(existingAssets, localAssets) {
-    // Skapa en Set av befintliga URL:er för att undvika dubletter
-    const existingUrls = new Set(existingAssets.map(a => a.url));
+function buildIndexHtml(assets) {
+    const buttons = assets.map(a => `
+        <a href="${a.url}" class="asset-button">
+            ${a.hasPhoto
+                ? `<div class="asset-photo"><img src="${a.photo}" alt="${escapeHtml(a.name)}" loading="lazy"></div>`
+                : ''}
+            <div class="asset-body">
+                <div class="asset-name">${escapeHtml(a.name)}</div>
+                ${a.nickname ? `<div class="asset-nickname">"${escapeHtml(a.nickname)}"</div>` : ''}
+                <div class="asset-meta">
+                    <span class="meta-date">${a.date}</span>
+                    ${a.hasAudio ? '<span class="meta-audio">🔊</span>' : ''}
+                </div>
+            </div>
+        </a>`).join('\n');
 
-    // Lägg till nya assets som inte redan finns
-    const newAssets = [];
-    for (const local of localAssets) {
-        if (!existingUrls.has(local.url)) {
-            newAssets.push(local);
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ombra Prime // Asset Registry</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #050608;
+            color: #e0e6ed;
+            min-height: 100vh;
+            padding: 60px 20px 40px;
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(0, 247, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 157, 0, 0.06) 0%, transparent 50%);
         }
-    }
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        h1 {
+            font-size: 2.4em;
+            color: #00f7ff;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            text-shadow: 0 0 30px rgba(0, 247, 255, 0.5);
+            margin-bottom: 8px;
+        }
+        .sub {
+            color: #6a7a8a;
+            font-size: 0.85em;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+        }
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-width: 540px;
+            margin: 0 auto;
+        }
+        .asset-button {
+            display: flex;
+            gap: 20px;
+            background: linear-gradient(135deg, #0d0f14 0%, #1a2030 100%);
+            border: 1px solid #1a2030;
+            border-radius: 6px;
+            padding: 18px;
+            text-decoration: none;
+            color: #e0e6ed;
+            transition: all 0.2s;
+            align-items: center;
+        }
+        .asset-button:hover {
+            border-color: #00f7ff;
+            box-shadow: 0 0 30px rgba(0, 247, 255, 0.3);
+            transform: translateX(4px);
+        }
+        .asset-photo {
+            flex-shrink: 0;
+            width: 100px;
+            height: 60px;
+            background: #000;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .asset-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .asset-body { flex: 1; }
+        .asset-name {
+            font-size: 1.15em;
+            font-weight: 600;
+            color: #00f7ff;
+            letter-spacing: 0.03em;
+            margin-bottom: 4px;
+        }
+        .asset-nickname {
+            font-style: italic;
+            color: #ff9d00;
+            font-size: 0.85em;
+            margin-bottom: 4px;
+        }
+        .asset-meta {
+            display: flex;
+            gap: 12px;
+            color: #6a7a8a;
+            font-size: 0.78em;
+        }
+        .meta-audio { color: #00f7ff; }
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            color: #6a7a8a;
+            font-size: 0.75em;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+        .footer a { color: #00f7ff; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Ombra Prime</h1>
+        <div class="sub">Asset Registry · v3 · ${assets.length} asset${assets.length === 1 ? '' : 's'}</div>
+    </div>
 
-    if (newAssets.length === 0) {
-        return { assets: existingAssets, added: 0 };
-    }
+    <nav class="menu">
+${buttons}
+    </nav>
 
-    console.log(`  📥 Lägger till ${newAssets.length} nya assets:`);
-    for (const a of newAssets) {
-        console.log(`     - ${a.name} (${a.nickname})`);
-    }
-
-    // Sortera: nyaste först baserat på date
-    const all = [...newAssets, ...existingAssets].sort((a, b) => {
-        return (b.date || '').localeCompare(a.date || '');
-    });
-
-    return { assets: all, added: newAssets.length };
+    <div class="footer">
+        <a href="https://github.com/steffost/ombra-prime-assets-v3">Source</a>
+        · Built ${new Date().toISOString().split('T')[0]}
+    </div>
+</body>
+</html>
+`;
 }
 
 export async function run() {
-    console.log('\n[STEP 9] 📚 Uppdaterar asset library (index.html)...');
+    console.log('\n[STEP 10] 📚 Bygger asset library (index.html)...');
 
     const repo = `${secrets.require('GITHUB_USER')}/${secrets.require('GITHUB_REPO')}`;
+    const assets = listLocalAssets();
+    console.log(`  ✓ Hittade ${assets.length} lokala assets`);
 
-    // Hämta nuvarande index.html från GitHub
-    console.log('  📥 Hämtar nuvarande index.html från GitHub...');
-    const existing = await gh.getFile({ repo, path: 'index.html' });
-    if (!existing) {
-        throw new Error('Kunde inte hämta index.html');
+    if (assets.length === 0) {
+        console.log(`  ⚠️  Inga lokala assets — genererar tom meny`);
     }
 
-    let html = existing.content;
-    const existingAssets = parseAssetsArray(html);
-    console.log(`  ✓ Hittade ${existingAssets.length} befintliga assets`);
-
-    // Lista lokala assets
-    const localAssets = listLocalAssets();
-    console.log(`  ✓ Hittade ${localAssets.length} lokala assets`);
-
-    // Bygg ny array
-    const { assets: newAssets, added } = buildAssetsArray(existingAssets, localAssets);
-
-    if (added === 0) {
-        console.log('  ✅ Alla assets finns redan i index.html, inget att uppdatera');
-        return { updated: false };
+    // Försök hämta ev. befintlig index.html (för bakåtkompatibilitet)
+    let existingAssets = [];
+    try {
+        const existing = await gh.getFile({ repo, path: 'index.html' });
+        if (existing) {
+            const m = existing.content.match(/const\s+ASSETS\s*=\s*(\[[\s\S]*?\]);/);
+            if (m) {
+                try {
+                    const arr = JSON.parse(m[1].replace(/,(\s*[\]}])/g, '$1'));
+                    existingAssets = arr;
+                    console.log(`  📥 Hämtade ${existingAssets.length} assets från befintlig index.html`);
+                } catch {}
+            }
+        }
+    } catch {
+        // Repot har ingen index.html än — fresh build
+        console.log(`  📝 Fresh build (ingen befintlig index.html)`);
     }
 
-    // Ersätt array i HTML
-    const newArrayStr = JSON.stringify(newAssets, null, 4);
-    const newHtml = html.replace(
-        /const\s+ASSETS\s*=\s*\[[\s\S]*?\];/,
-        `const ASSETS = ${newArrayStr};`
-    );
+    // Slå ihop: lokala assets har base64-photos, gamla har paths
+    // Om en asset finns både lokalt och i existing → lokalt vinner (har rätt thumbnail)
+    const localUrls = new Set(assets.map(a => a.url));
+    const merged = [...assets, ...existingAssets.filter(a => !localUrls.has(a.url))];
 
-    // Pusha
-    console.log(`  📤 Pushar uppdaterad index.html (${added} nya assets)...`);
+    console.log(`  🔨 Bygger HTML för ${merged.length} assets...`);
+    const html = buildIndexHtml(merged);
+
+    const sizeKb = (Buffer.byteLength(html) / 1024).toFixed(0);
+    console.log(`  📤 Pushar index.html (${sizeKb} KB, base64 thumbnails)...`);
     await gh.putFile({
         repo,
         path: 'index.html',
-        content: newHtml,
-        message: `Update asset library - ${added} new assets (${newAssets[0].date})`
+        content: html,
+        message: `Update v3 library: ${merged.length} assets`
     });
 
-    console.log(`  ✅ index.html uppdaterad med ${added} nya assets!`);
     const liveUrl = secrets.require('GITHUB_PAGES_URL');
-    console.log(`  🌐 Live: ${liveUrl}`);
-
-    return { updated: true, added };
+    console.log(`  ✅ index.html uppdaterad!`);
+    console.log(`  🌐 ${liveUrl}`);
+    return { count: merged.length };
 }
 
 // CLI
@@ -188,3 +296,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         process.exit(1);
     });
 }
+
+export { listLocalAssets, readAssetMetadata, buildIndexHtml };
