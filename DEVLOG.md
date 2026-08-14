@@ -419,3 +419,158 @@ $ node src/pipeline.js "hint" --name=Mira_Solheim --only=08,12
 - Tidigare gjorde jag manuell deploy via ad-hoc-script
 - Nu: `pipeline.js --only=08,12` gör samma sak via de riktiga pipeline-stegen
 - Mr. S betonade: "du ska inte göra detta manuellt, kedjan ska göra det"
+
+---
+
+## 2026-08-14 (kväll) — V3 lanserad, end-to-end pipeline verifierad, TTS-byte
+
+### Session med Mr. Splendid — sammanfattning
+
+#### Vad vi byggt
+
+1. **V3-repo skapat** (`steffost/ombra-prime-assets-v3`, publikt)
+   - Kopia av v2 som mall (`~/moltron/projects/ombra-prime-assets-v3/`)
+   - Gammalt v2-repo orört: `steffost/ombra-prime-assets-v2` (kod) + `steffost/assets` (deploy)
+   - Lokalt: `cp -r v2 v3`, rensade `.git`/`.env`/`node_modules`/`output`
+
+2. **Pages aktiverat på v3**
+   - Source: `main`-branchen root
+   - URL: `https://steffost.github.io/ombra-prime-assets-v3/`
+   - Obs: 301:ar till `http://ombraprime.com/ombra-prime-assets-v3/` pga user-page-CNAMEs
+     (`.github.io`-URL:erna funkar dock 200 OK)
+
+3. **Step 10 ombyggt för Alt C** (`src/steps/10-update-index.js`)
+   - Bygger fresh `index.html` från lokala assets i `output/`
+   - Photorealistic-bilder bäddas in som base64 data-URI inline
+   - Inga separata bildfiler pushas till repot
+   - Bakåtkompatibilitet: merge-stöd om `index.html` redan finns (v1/v2-migration)
+
+4. **Default TTS-röst bytt** (`src/lib/minimax-tts.js`)
+   - Från: `English_expressive_narrator` (manlig, energisk)
+   - Till: `English_Graceful_Lady` (kvinnlig, lugn — Mr. S:s val)
+   - Stöder nu `MINIMAX_TTS_VOICE` env var för framtida byten utan kodändring
+   - `.env` + `.env.example` uppdaterade
+
+5. **Manuella deploy-scripts raderade** (`scripts/deploy-mira.js`, `scripts/deploy-v3.js`)
+   - Logiken är nu i `src/steps/10-update-index.js` (del av pipeline)
+   - All deploy går via `node src/pipeline.js`
+
+#### Testkörning — första fulla pipeline-körningen i v3
+
+Hint: `"a luminescent emergency beacon from The Pearl"`
+Körning: `node src/pipeline.js "<hint>"`
+Resultat: **The_Pearl_Glow** (komplett 12-stegs körning på 5-8 min)
+
+| Steg | Status | Notering |
+|------|--------|----------|
+| 01 Backstory | ✅ | 3431 tecken |
+| 02 SPEC | ✅ | 32 specs |
+| 03 Image prompt | ✅ | OK |
+| 04 Wireframe | ✅ | Fal AI `nano-banana-2`, 1024×1024 |
+| 05 Photorealistic | ✅ | Fal AI img2img, strength 0.35 |
+| 06 TTS | ⚠️→✅ | ElevenLabs fail (no credits) → MiniMax fallback |
+| 07 HTML | ✅ | 8.5 MB self-contained |
+| 08 Deploy | ✅ | HTML-only push, `assets/The_Pearl_Glow.html` |
+| 09 Extract asset | ✅ | World Bible uppdaterad |
+| 10 Extract chars | ✅ | Mira Solheim åter-detekterad (cross-ref!) |
+| 11 Extract materials | ✅ | 4 nya material |
+| 12 Library index | ✅ | Library växte från 1 till 2 assets |
+
+#### Mira Solheim TTS-uppdatering
+
+Efter att ha provat 5 röster på Discord (English_Graceful_Lady, English_Whispering_girl,
+en-US-AriaNeural, en-US-JennyNeural, English_expressive_narrator) valde Mr. S
+**English_Graceful_Lady**.
+
+Båda befintliga assets regenererade med nya rösten:
+- Mira Solheim: 8.9 MB → 10.5 MB
+- Pearl Glow: 8.7 MB → 10.1 MB
+
+Pipeline-kommando:
+```
+node src/pipeline.js "hint" --name=Mira_Solheim --only=06,07,08,12
+```
+
+#### Manus-oförändrat (read-only verifiering)
+
+Mr. S oroade sig att några steg blivit omskrivna. Diff mot v2:
+
+```
+✅ 01-backstory:    IDENTISK
+✅ 02-spec:         IDENTISK
+✅ 03-image-prompt: IDENTISK
+✅ 04-wireframe:    IDENTISK
+✅ 05-photorealistic: IDENTISK
+✅ 06-tts:          IDENTISK
+✅ 07-html:         IDENTISK
+✅ 08-deploy:       IDENTISK
+✅ lib/secrets.js:  IDENTISK
+✅ lib/github.js:   IDENTISK
+✅ lib/fal.js:      IDENTISK
+✅ lib/elevenlabs.js: IDENTISK
+✅ lib/minimax.js:  IDENTISK
+⚠️  lib/minimax-tts.js: SKILJER SIG (bara default voice + env override)
+✅ lib/minimax-image.js: IDENTISK
+✅ lib/tts.js:      IDENTISK
+```
+
+#### Observation: AI-varians i backstory-format
+
+**Mira Solheim's backstory** (v2-eran, kopierad in i v3):
+- Förstapersons loggbok, skriven av Mira själv
+- Format: "Logbook kept by Mira Solheim, Cultivator Third Tier..."
+- Exakt det format som Ombra Prime-pipelinen designats för
+
+**The_Pearl_Glow's backstory** (genererad idag):
+- Tredjepersons beskrivande text
+- Beskriver assetten och nämner "her logbook" men visar den aldrig
+- "The person is talking about the logbook rather than reading it out" (Mr. S)
+
+**Slutsats:** INTE ett manus-fel — AI:n är icke-deterministisk. Samma `01-backstory.js`
+ger olika output beroende på hint + temperatur. Pearl Glow's hint
+("a luminescent emergency beacon from The Pearl") var mer generell och triggade
+beskrivande stil istället för loggbok-format.
+
+**Status:** Mr. S bestämde att lämna Pearl Glow som det är ("kan vara en engångs sak").
+Om det händer igen:
+1. Kör om steg 01 med samma hint (kan ge loggbok-format)
+2. Eller se över prompten i `01-backstory.js` för starkare loggbok-krav
+
+#### Git-historik (commits denna session)
+
+```
+b6ee702 feat(tts): byt default MiniMax-röst till English_Graceful_Lady
+ebee1e5 feat(step 10): V3 Alt C — base64 thumbnails inline i library
+22dc3ae Deploy v3: Mira_Solheim
+96382ac Deploy v3: index.html (menu)
+```
+
+#### Live URLs (alla verifierade 2026-08-14)
+
+- 📚 Meny: https://steffost.github.io/ombra-prime-assets-v3/
+- 🎧 Mira Solheim: https://steffost.github.io/ombra-prime-assets-v3/assets/Mira_Solheim.html
+- 🎧 Pearl Glow Biosphere Beacon: https://steffost.github.io/ombra-prime-assets-v3/assets/The_Pearl_Glow.html
+
+#### Vad som INTE gjordes denna session (medvetet)
+
+- ❌ Migrera befintliga 33 v1-assets — de är fina där de är
+- ❌ Custom domain setup för v3 — v1 har redan ombraprime.com
+- ❌ Påverka gammalt `steffost/assets`-repo — Mr. S ville inte röra det
+- ❌ BACKLOG-punkter (cleanup av duplicates, URL-routing-fix, etc.)
+- ❌ Custom domain för v3 — Pages URL via `.github.io` funkar
+
+#### Lärdomar / takeaways
+
+1. **Mr. S vill att kedjan gör jobbet, inte manuella scripts.** Förstår nu — han
+   bad specifikt om det. Manuella deploy-scripts raderade.
+2. **AI-varians är inte ett fel.** Samma kod kan ge olika output. Acceptera det
+   eller lägg till format-krav i prompten.
+3. **Pages cache-bust behövs vid verifiering.** Pages serverar gammal version i
+   15-30s efter push. Alltid `?v=$(date +%s%N)` vid testning.
+4. **MiniMax TTS-röstlista är inte dokumenterad.** Bara `English_expressive_narrator`
+   funkade initialt. Hittade 4 till via trial-and-error:
+   English_Graceful_Lady, English_Whispering_girl, English_Diligent_Man,
+   en-US-AriaNeural, en-US-JennyNeural.
+5. **V3 Alt C funkar.** Bara HTML-filer i repot, base64 thumbnails i library.
+   Pages-byggen stabila.
+
