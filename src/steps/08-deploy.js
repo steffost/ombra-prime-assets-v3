@@ -1,15 +1,16 @@
 /**
  * 08-deploy.js - Steg 8: Deploya till GitHub Pages
  *
- * Tar output/<asset_name>/ och pushar till GitHub:
- *   <asset_name>.html
- *   <asset_name>_SPEC.txt
- *   <asset_name>_backstory.txt
- *   <asset_name>_photo.png
- *   <asset_name>_wireframe.png
- *   <asset_name>_audio.mp3
+ * Pushar till GitHub Pages:
+ *   assets/<name>.html              ← presentation.html (self-contained)
+ *   assets/<name>_photo.png         ← photorealistic.png (library-thumbnail)
+ *   assets/<name>_wireframe.png     ← asset_image.png (wireframe)
+ *   assets/<name>_audio.mp3         ← backstory.mp3 (TTS narration)
+ *   assets/<name>_SPEC.txt          ← SPEC.txt
+ *   assets/<name>_backstory.txt     ← backstory.txt
  *
- * Uppdaterar också index.html med asset-registry.
+ * Samma filstruktur som v2 (steffost/assets) — library index.html refererar
+ * till separata PNG-filer som thumbnails, inte base64.
  *
  * Använder: GitHub API (via src/lib/github.js)
  */
@@ -36,27 +37,27 @@ export async function run(assetName, options = {}) {
     const outputDir = path.join(PROJECT_ROOT, 'output', assetName);
     const safeName = safeFsName(assetName);
 
+    // v3-deploy: separata filer (matchar v2-strukturen på steffost/assets).
+    // presentation.html är fortfarande self-contained, men vi pushar OCKSÅ
+    // photorealistic.png separat som library-thumbnail (krävs av nya
+    // sci-fi-grid index.html som visar asset.photo som <img src>).
     const files = [
-        // presentation.html är self-contained: innehåller redan wireframe,
-        // photorealistic och TTS-ljud som base64-data-URI:er. Vi behöver
-        // därför BARA pusha HTML:en — inte de separata binärfilerna.
-        // 2026-08-13: Tidigare pushade vi 6 filer per asset, varav 5 var
-        // duplicerad data. Detta minskar Pages-bygglast och frigör utrymme.
-        //
-        // Destination: `assets/<name>.html` (subfolder) — matchar library-
-        // indexens URL-mönster för bakåtkompatibilitet.
-        { src: 'presentation.html', dest: `assets/${safeName}.html` },
-        // --minimal: även photorealistic.png som library-thumbnail
-        ...(minimal ? [{ src: 'photorealistic.png', dest: `assets/${safeName}_photo.png` }] : [])
+        { src: 'presentation.html',  dest: `assets/${safeName}.html`,           required: true  },
+        { src: 'photorealistic.png', dest: `assets/${safeName}_photo.png`,      required: true  },
+        { src: 'asset_image.png',    dest: `assets/${safeName}_wireframe.png`,  required: false },
+        { src: 'backstory.mp3',      dest: `assets/${safeName}_audio.mp3`,     required: false },
+        { src: 'SPEC.txt',           dest: `assets/${safeName}_SPEC.txt`,       required: false },
+        { src: 'backstory.txt',      dest: `assets/${safeName}_backstory.txt`,  required: false }
     ];
 
     const pushFiles = [];
     for (const f of files) {
         const srcPath = path.join(outputDir, f.src);
         if (!fs.existsSync(srcPath)) {
-            if (!f.optional) {
-                throw new Error(`Saknar fil: ${srcPath}`);
+            if (f.required) {
+                throw new Error(`Saknar obligatorisk fil: ${srcPath}`);
             }
+            // valfri fil saknas → skippa
             continue;
         }
         const content = fs.readFileSync(srcPath);

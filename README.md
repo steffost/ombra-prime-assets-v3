@@ -11,11 +11,23 @@
 
 Detta är **version 3** av Ombra Prime Asset Generator — byggd från v2-mallen men med helt ny deploy-arkitektur (Alt C: HTML-only push, base64 thumbnails i library).
 
-**Nytt i v3 (jämfört med v2):**
-- ✅ **HTML-only deploy** — varje asset = EN `presentation.html`-fil (self-contained, base64-bilder inline)
-- ✅ **Base64-thumbnails i library** — `index.html` har thumbnails inline, inga separata bildfiler i repot
-- ✅ **Nytt publikt repo** (`steffost/ombra-prime-assets-v3`) — separat från v2
-- ✅ **Publika Pages** på `steffost.github.io/ombra-prime-assets-v3/`
+**V3-arkitektur (2026-08-15 → v3.0.1):**
+v3 deployar **samma struktur som v2** — separata filer i `assets/`:
+
+```
+assets/
+├── Mira_Solheim.html           ← self-contained presentation (med base64 inline)
+├── Mira_Solheim_photo.png      ← library-thumbnail (visas i grid)
+├── Mira_Solheim_wireframe.png  ← wireframe (visas i presentation)
+├── Mira_Solheim_audio.mp3      ← TTS narration
+├── Mira_Solheim_SPEC.txt       ← specifikation
+├── Mira_Solheim_backstory.txt  ← komplett backstory
+└── ...
+```
+
+Library `index.html` använder **samma sci-fi grid-design som v2** (JetBrains Mono + Orbitron, cyan/guld, hörnhörn, scanlines, asset-cards med hover-glow).
+
+**Beslut 2026-08-15:** Den tidigare "HTML-only base64"-arkitekturen övergavs till förmån för v2-stilen — separata PNG-thumbnails är mindre HTML, bättre PageSpeed, och library-korten kan visa bilderna utan att rendera hela 11 MB self-contained HTML.
 
 **Samma som v2:**
 - Allt i en projektmapp (modulär, säker)

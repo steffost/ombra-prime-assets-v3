@@ -1,0 +1,3 @@
+NAME: Mira Solheim
+NICKNAME: ""
+SPECS: Se presentation.html

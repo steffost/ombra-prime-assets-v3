@@ -1,0 +1,44 @@
+NAME: Pearl Glow Biosphere Beacon
+NICKNAME: "The Squeeze"
+
+SPECS:
+- Hand-held emergency signaling beacon, teardrop form factor
+- Length: 14 cm; maximum diameter: 6.5 cm; mass: 280 g (unactivated)
+- Three operational modes: amber pulse (check-in, 0.5 Hz), emerald steady (pathfinding, continuous), white stutter-flare (distress, 4-6 Hz irregular)
+- Activation: piezoelectric squeeze-trigger requiring 3.5 N minimum grip force
+- Sustained luminescence duration: up to 40 hours post-activation (self-feeding on trace radiation and ambient humidity)
+- Air-quality monitoring: continuous readout of O₂ percentage (18-23% range) and spore count threshold response
+- Operating environment: 85-99% relative humidity, 8-32°C, low-canopy filtered light conditions
+- Integrated reflective spine strip for passive visual acquisition by rescue drones
+
+VISUAL DESIGN:
+- Teardrop-shaped housing with a rounded base tapering toward a softly pointed top
+- Surface appears warm, slightly moist, faintly textured like cured organic rind with subtle mycelial veining visible beneath a translucent skin
+- Coloration: pale ivory base with faint amber undertones and muted gray-green dendritic patterns
+- Three small mode-indicator nodes arranged in a vertical line along the front face, glowing in their respective colors when active
+- A lateral seam of iridescent living tissue runs from base to apex along the spine, dark when dormant and flushing pale lavender in clean air, dimming to gray-brown as conditions deteriorate
+- Activation pad set into the curved base, recessed and slightly darker than surrounding shell
+- Hand-feel: warm, slightly damp, yielding under firm grip but firming once squeezed
+
+MATERIALS:
+- mycelium_composite_living (Living Mycelium Composite) — outer housing shell, grown and cured from Pearl fungal terrace biomass
+- alumina_995 (Alumina (Al₂O₃) 99.5%) — internal reflector chamber and mode-node diffuser substrate
+- piezoelectric_pzt (PZT Piezoelectric Ceramic) — squeeze-trigger activation element at the base
+- fused_silica (Fused Silica (SiO₂)) — primary outer window panel protecting the bioluminescent chamber
+- vespel_sp1 (Vespel SP-1 (Polyimide)) — internal structural mounts and electrical isolation for sensor circuitry
+- ionic_liquid_emim (Ionic Liquid [EMIM][TF2N]) — component of stabilized exclusion-zone (EZ) water gel matrix
+- bioceramic_hydroxyapatite (Hydroxyapatite Bioceramic) — scaffold material supporting the neural tissue strip along the spine
+- engineered_wood (Engineered Wood (Lumber-Core)) — internal core frame, lightweight and vibration-damping
+
+FUNCTION:
+- Emergency location signaling in low-light, high-humidity understory environments where acoustic calls do not propagate
+- Routine check-in communication between dispersed canopy workers
+- Pathfinding illumination when ambient bioluminescence is insufficient or unreliable
+- Passive environmental hazard warning through air-quality sensing integrated into the spine strip
+- Mimicry of indigenous deep-forest distress bioluminescence to alert Pearl-ecology-trained personnel
+
+RECENT USE LOG:
+- Logbook entry filed by Mira Solheim, fungal cultivar maintenance lead
+- Incident: descent to Ninth Tier heritage oyster mushroom racks, boot slip on moss-covered rung, twelve-meter fall into canopy netting
+- Ankle fractured in two places; rescue drones acquired position via white flare signal; extraction completed in eleven minutes
+- Root cause of triggering incident: mineral deposit buildup in tier irrigation manifold; heritage colony simply dehydrated, colony revived following maintenance
